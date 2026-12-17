@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three-leg stool</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --paper:#f4efe3; --stage:#e9e1cf; --ink:#221d16; --muted:#6f6455;
+  --line:#b7a98d; --chip:#fffdf6; --rust:#b34a26;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; overflow:hidden; overscroll-behavior:none;
+  background:var(--stage); color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+#app{display:flex; flex-direction:column; height:100vh; height:100dvh}
+.maincol{display:flex; flex-direction:column; flex:1; min-height:0}
+header{
+  display:flex; align-items:flex-start; justify-content:space-between;
+  padding:12px 16px 6px 16px; gap:12px;
+}
+header h1{font-size:18px; line-height:1.15; margin:0; font-weight:680; letter-spacing:.01em}
+header .made{font-size:12.5px; color:var(--muted); margin-top:3px}
+.stamp{
+  transform:rotate(-1.4deg); text-align:right; flex:none;
+  border:1.5px solid var(--ink); background:var(--paper);
+  padding:6px 11px 7px; box-shadow:2px 2px 0 rgba(34,29,22,.22);
+}
+.stamp small{display:block; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted)}
+.stamp strong{font-size:22px; font-weight:750; line-height:1.1}
+.stagewrap{position:relative; flex:1; min-height:0; margin:2px 10px 0 2px}
+#gl{width:100%; height:100%; display:block; touch-action:none; cursor:grab}
+#gl:active{cursor:grabbing}
+.hint{
+  position:absolute; left:12px; bottom:10px; pointer-events:none;
+  font-size:12px; color:#4d4334; background:rgba(244,239,227,.82);
+  padding:5px 9px; border:1px solid rgba(111,100,85,.45);
+}
+.dims{
+  position:absolute; right:12px; bottom:10px; pointer-events:none;
+  font-size:12.5px; font-weight:650; color:var(--ink);
+  background:rgba(244,239,227,.85); padding:5px 9px;
+  border:1px solid rgba(111,100,85,.45); transform:rotate(.6deg);
+}
+.glfail{
+  position:absolute; left:16px; top:14px; max-width:250px;
+  font-size:13px; color:#4d4334;
+}
+.panel{
+  flex:none; max-height:47dvh; overflow-y:auto; overscroll-behavior:contain;
+  background:var(--paper); border-top:1.5px solid var(--line);
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+}
+.group{margin:0 0 11px}
+.group.offset{margin-left:14px}
+.group.offset2{margin-right:18px}
+.ghead{display:flex; align-items:baseline; justify-content:space-between; margin:0 0 7px}
+.ghead .gname{font-size:11px; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); font-weight:700}
+.ghead output{font-size:13px; font-weight:650}
+.chips{display:flex; flex-wrap:wrap; gap:8px}
+.chip{
+  appearance:none; min-height:48px; min-width:48px;
+  padding:10px 16px; border-radius:999px; cursor:pointer;
+  border:1.5px solid #8d7f67; background:var(--chip); color:var(--ink);
+  font:inherit; font-size:15.5px; font-weight:600; line-height:1.1;
+  touch-action:manipulation;
+}
+.chip .plus{font-weight:550; color:var(--muted); font-size:13.5px; margin-left:5px}
+.chip[aria-pressed="true"]{background:var(--ink); color:var(--paper); border-color:var(--ink)}
+.chip[aria-pressed="true"] .plus{color:#d8cbb2}
+.chip:focus-visible{outline:3px solid var(--rust); outline-offset:2px}
+.chip .tilt{display:inline-block; transform:rotate(-1.5deg)}
+.extras{display:flex; flex-direction:column; gap:8px; align-items:flex-start}
+.extras .chip{border-radius:14px}
+.lines{border-top:1.5px dashed var(--line); margin-top:2px; padding-top:9px}
+.lrow{display:flex; justify-content:space-between; gap:14px; font-size:13.5px; padding:2.5px 0}
+.lrow .amt{font-variant-numeric:tabular-nums; white-space:nowrap}
+.lrow.total{font-size:19px; font-weight:780; border-top:1px solid var(--line); margin-top:7px; padding-top:9px}
+.note{font-size:12.5px; color:var(--muted); margin-top:8px}
+@media (min-width:760px){
+  #app{flex-direction:row}
+  .maincol{flex:1}
+  .stagewrap{margin:2px 6px 10px 14px}
+  .panel{
+    width:356px; max-height:none; flex:none;
+    border-top:none; border-left:1.5px solid var(--line);
+    padding:20px 20px 16px; align-self:stretch;
+  }
+  header{padding:18px 20px 8px 22px}
+  header h1{font-size:21px}
+  .stamp strong{font-size:26px}
+}
+@media (prefers-reduced-motion:reduce){ .stamp,.dims{transform:none} }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="maincol">
+    <header>
+      <div>
+        <h1>Three-leg stool</h1>
+        <div class="made">Made when you order. 3&ndash;4 weeks.</div>
+      </div>
+      <div class="stamp"><small>Total</small><strong id="totalTop">&#8377;8,900</strong></div>
+    </header>
+    <div class="stagewrap" id="stagewrap">
+      <canvas id="gl" aria-label="3D stool. Drag to turn it, pinch to zoom."></canvas>
+      <div class="glfail" id="glfail" hidden>3D couldn&rsquo;t start on this phone. The price list below still works &mdash; send it and I&rsquo;ll confirm the build.</div>
+      <div class="hint" id="hint">Drag to turn &middot; pinch to zoom</div>
+      <div class="dims" id="dims">&Oslash;32 &middot; H45</div>
+    </div>
+  </div>
+  <section class="panel" aria-label="Configure the stool">
+    <div class="group" data-group="diameter">
+      <div class="ghead"><span class="gname">Seat</span><output id="out-diameter">&Oslash;32&nbsp;cm</output></div>
+      <div class="chips">
+        <button type="button" class="chip" data-value="32" aria-pressed="true">32 cm</button>
+        <button type="button" class="chip" data-value="36" aria-pressed="false">36 cm</button>
+        <button type="button" class="chip" data-value="40" aria-pressed="false">40 cm</button>
+      </div>
+    </div>
+    <div class="group offset" data-group="timber">
+      <div class="ghead"><span class="gname">Timber</span><output id="out-timber">Oak</output></div>
+      <div class="chips">
+        <button type="button" class="chip" data-value="oak" aria-pressed="true">Oak</button>
+        <button type="button" class="chip" data-value="walnut" aria-pressed="false"><span class="tilt">Walnut</span></button>
+        <button type="button" class="chip" data-value="ash" aria-pressed="false">Ash</button>
+      </div>
+    </div>
+    <div class="group" data-group="finish">
+      <div class="ghead"><span class="gname">Legs</span><output id="out-finish">Black steel</output></div>
+      <div class="chips">
+        <button type="button" class="chip" data-value="black" aria-pressed="true">Black steel</button>
+        <button type="button" class="chip" data-value="raw" aria-pressed="false">Raw steel</button>
+        <button type="button" class="chip" data-value="oak" aria-pressed="false">Oiled oak</button>
+      </div>
+    </div>
+    <div class="group offset2" data-group="height">
+      <div class="ghead"><span class="gname">Height</span><output id="out-height">45 cm</output></div>
+      <div class="chips">
+        <button type="button" class="chip" data-value="45" aria-pressed="true">45 cm</button>
+        <button type="button" class="chip" data-value="60" aria-pressed="false">60 cm</button>
+        <button type="button" class="chip" data-value="75" aria-pressed="false">75 cm</button>
+      </div>
+    </div>
+    <div class="group" data-group="extras">
+      <div class="ghead"><span class="gname">Extras</span><output id="out-extras">None</output></div>
+      <div class="extras">
+        <button type="button" class="chip" id="x-pad" aria-pressed="false">Leather pad<span class="plus" id="p-pad">+&#8377;850</span></button>
+        <button type="button" class="chip" id="x-ring" aria-pressed="false">Stretcher ring<span class="plus" id="p-ring">+&#8377;750</span></button>
+        <button type="button" class="chip" id="x-glides" aria-pressed="false">Felt glides<span class="plus" id="p-glides">+&#8377;300</span></button>
+      </div>
+    </div>
+    <div class="lines" id="lines" aria-live="polite"></div>
+    <div class="note">Price includes the stool only, excl. delivery.</div>
+  </section>
+</div>
+<script>
+(function(){
+  "use strict";
+  var BASE = 8900;
+  var TIMBER = {
+    oak:    {label:"Oak",    rate:22000},
+    walnut: {label:"Walnut", rate:34000},
+    ash:    {label:"Ash",    rate:18000}
+  };
+  var FINISH = {
+    black:{label:"Black steel", delta:0,    perCm:22},
+    raw:  {label:"Raw steel",   delta:600,  perCm:22},
+    oak:  {label:"Oiled oak",   delta:1850, perCm:38}
+  };
+  var state = {diameterCm:32, heightCm:45, timber:"oak", finish:"black", pad:false, ring:false, glides:false};
+  window.__stoolChangedCallbacks = [];
+  window.__stoolState = {};
+
+  function area(d){ return Math.PI * Math.pow(d/200, 2); } /* m^2 of seat face */
+  function r10(x){ return Math.round(x/10)*10; }
+  function money(n){
+    var s = Math.abs(n).toLocaleString("en-IN");
+    return (n < 0 ? "-\u20B9" : "\u20B9") + s;
+  }
+  function calc(){
+    var d = state.diameterCm, h = state.heightCm;
+    var diameterDelta = d === 32 ? 0 : r10(TIMBER[state.timber].rate * (area(d) - area(32)));
+    var timberDelta   = state.timber === "oak" ? 0 : r10((TIMBER[state.timber].rate - TIMBER.oak.rate) * area(d));
+    var finishDelta   = FINISH[state.finish].delta;
+    var heightDelta   = (h - 45) * FINISH[state.finish].perCm;
+    var padPrice      = r10(850 * Math.pow(d/32, 2));
+    var ringPrice     = state.finish === "oak" ? 1050 : 750;
+    var lines = [{label:"Base stool \u2014 \u00D832 oak, black steel, H45", amt:BASE}];
+    if (diameterDelta) lines.push({label:"Seat \u00D8" + d + " \u2014 extra timber", amt:diameterDelta});
+    if (timberDelta)   lines.push({label:"Timber \u2014 " + TIMBER[state.timber].label.toLowerCase(), amt:timberDelta});
+    if (finishDelta)   lines.push({label:"Legs \u2014 " + FINISH[state.finish].label.toLowerCase(), amt:finishDelta});
+    if (heightDelta)   lines.push({label:"Height H" + h + " \u2014 longer legs", amt:heightDelta});
+    if (state.pad)    lines.push({label:"Leather pad \u00D8" + d, amt:padPrice});
+    if (state.ring)   lines.push({label:"Stretcher ring", amt:ringPrice});
+    if (state.glides) lines.push({label:"Felt glides (set of 3)", amt:300});
+    var total = BASE + diameterDelta + timberDelta + finishDelta + heightDelta
+      + (state.pad ? padPrice : 0) + (state.ring ? ringPrice : 0) + (state.glides ? 300 : 0);
+    return {lines:lines, total:total, padPrice:padPrice, ringPrice:ringPrice};
+  }
+  function render(){
+    var c = calc();
+    var html = "";
+    c.lines.forEach(function(l){
+      var amt = l.amt === 0 ? money(0)
+        : (l.amt > 0 && l.label !== "Base stool \u2014 \u00D832 oak, black steel, H45" ? "+" + money(l.amt) : money(l.amt));
+      html += '<div class="lrow"><span>' + l.label + '</span><span class="amt">' + amt + '</span></div>';
+    });
+    html += '<div class="lrow total"><span>Total</span><span class="amt">' + money(c.total) + '</span></div>';
+    document.getElementById("lines").innerHTML = html;
+    document.getElementById("totalTop").textContent = money(c.total);
+    document.getElementById("dims").textContent = "\u00D8" + state.diameterCm + " \u00B7 H" + state.heightCm;
+    document.getElementById("out-diameter").textContent = "\u00D8" + state.diameterCm + " cm";
+    document.getElementById("out-timber").textContent = TIMBER[state.timber].label;
+    document.getElementById("out-finish").textContent = FINISH[state.finish].label;
+    document.getElementById("out-height").textContent = state.heightCm + " cm";
+    var ex = [];
+    if (state.pad) ex.push("Pad");
+    if (state.ring) ex.push("Ring");
+    if (state.glides) ex.push("Glides");
+    document.getElementById("out-extras").textContent = ex.length ? ex.join(", ") : "None";
+    document.getElementById("p-pad").textContent = "+" + money(c.padPrice);
+    document.getElementById("p-ring").textContent = "+" + money(c.ringPrice);
+    document.getElementById("p-glides").textContent = "+\u20B9300";
+    document.querySelectorAll(".group[data-group]").forEach(function(g){
+      var key = g.getAttribute("data-group");
+      if (key === "extras") return;
+      g.querySelectorAll(".chip").forEach(function(ch){
+        var v = ch.getAttribute("data-value");
+        var on = key === "diameter" ? (+v === state.diameterCm)
+          : key === "height" ? (+v === state.heightCm)
+          : String(state[key]) === v;
+        ch.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    });
+    document.getElementById("x-pad").setAttribute("aria-pressed", state.pad ? "true" : "false");
+    document.getElementById("x-ring").setAttribute("aria-pressed", state.ring ? "true" : "false");
+    document.getElementById("x-glides").setAttribute("aria-pressed", state.glides ? "true" : "false");
+    var s = window.__stoolState;
+    s.total = c.total; s.diameterCm = state.diameterCm; s.heightCm = state.heightCm;
+    s.timber = state.timber; s.finish = state.finish;
+    s.pad = state.pad; s.ring = state.ring; s.glides = state.glides;
+    window.__stoolChangedCallbacks.forEach(function(fn){ try{ fn(state); }catch(e){} });
+  }
+  function setOption(key, val){
+    if (key === "diameter") state.diameterCm = +val;
+    else if (key === "height") state.heightCm = +val;
+    else state[key] = val;
+    render();
+  }
+  document.querySelectorAll(".group[data-group]").forEach(function(g){
+    var key = g.getAttribute("data-group");
+    if (key === "extras") return;
+    g.querySelectorAll(".chip").forEach(function(ch){
+      ch.addEventListener("click", function(){ setOption(key, ch.getAttribute("data-value")); });
+    });
+  });
+  document.getElementById("x-pad").addEventListener("click", function(){ state.pad = !state.pad; render(); });
+  document.getElementById("x-ring").addEventListener("click", function(){ state.ring = !state.ring; render(); });
+  document.getElementById("x-glides").addEventListener("click", function(){ state.glides = !state.glides; render(); });
+  render();
+  setTimeout(function(){
+    if (!window.__stool3dReady) document.getElementById("glfail").hidden = false;
+  }, 6000);
+})();
+</script>
+<script type="importmap">
+{"imports":{
+  "three":"https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+function mulberry(seed){
+  let a = seed >>> 0;
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const PALETTES = {
+  oak:    {base:"#c79f67", dark:"#9c7443", light:"#e3c48c", tint:0xd9c3a2, seed:11, knot:[0.68,0.36]},
+  walnut: {base:"#5a4030", dark:"#3a281c", light:"#7a5a42", tint:0xe3d2c2, seed:23, knot:[0.30,0.62]},
+  ash:    {base:"#dbc69e", dark:"#b1986f", light:"#eedcb6", tint:0xdcc8ab, seed:37, knot:[0.76,0.70]}
+};
+function woodTexture(key, vertical){
+  const P = PALETTES[key], rnd = mulberry(P.seed + (vertical ? 700 : 0));
+  const W = vertical ? 256 : 512, H = 512;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d");
+  c.fillStyle = P.base; c.fillRect(0,0,W,H);
+  /* board bands (seat top only) */
+  if (!vertical){
+    for (let i=0;i<3;i++){
+      c.fillStyle = i % 2 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)";
+      c.fillRect(0, Math.floor(H*i/3), W, Math.floor(H/3));
+    }
+  }
+  /* grain streaks */
+  for (let i=0;i<(vertical?70:110);i++){
+    const dark = rnd() > 0.42;
+    c.strokeStyle = dark ? P.dark : P.light;
+    c.globalAlpha = 0.10 + rnd()*0.22;
+    c.lineWidth = 0.7 + rnd()*2.6;
+    c.beginPath();
+    if (vertical){
+      let x = rnd()*W; c.moveTo(x,-10);
+      c.bezierCurveTo(x+(rnd()*14-7), H*0.33, x+(rnd()*14-7), H*0.66, x+(rnd()*10-5), H+10);
+    } else {
+      let y = rnd()*H; c.moveTo(-10,y);
+      c.bezierCurveTo(W*0.33, y+(rnd()*10-5), W*0.66, y+(rnd()*10-5), W+10, y+(rnd()*8-4));
+    }
+    c.stroke();
+  }
+  c.globalAlpha = 1;
+  if (!vertical){
+    c.fillStyle = "rgba(0,0,0,0.30)";
+    c.fillRect(0, Math.floor(H/3), W, 2);
+    c.fillRect(0, Math.floor(2*H/3), W, 2);
+  }
+  /* speckle */
+  for (let i=0;i<700;i++){
+    c.globalAlpha = 0.05 + rnd()*0.10;
+    c.fillStyle = rnd() > 0.5 ? P.dark : P.light;
+    c.fillRect(rnd()*W, rnd()*H, 1.6, 1.6);
+  }
+  c.globalAlpha = 1;
+  /* the knot, off-centre on purpose */
+  const kx = P.knot[0]*W, ky = P.knot[1]*H;
+  for (let r=26;r>3;r-=4){
+    c.beginPath();
+    c.ellipse(kx, ky, r*1.5, r, 0.2, 0, Math.PI*2);
+    c.strokeStyle = P.dark; c.globalAlpha = 0.55; c.lineWidth = 1.6; c.stroke();
+  }
+  c.globalAlpha = 1;
+  c.beginPath(); c.ellipse(kx, ky, 4.5, 3, 0.2, 0, Math.PI*2);
+  c.fillStyle = P.dark; c.fill();
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+function leatherTexture(){
+  const rnd = mulberry(99);
+  const cv = document.createElement("canvas"); cv.width = cv.height = 512;
+  const c = cv.getContext("2d");
+  c.fillStyle = "#7d4f2e"; c.fillRect(0,0,512,512);
+  for (let i=0;i<260;i++){
+    c.globalAlpha = 0.05 + rnd()*0.10;
+    c.fillStyle = rnd() > 0.5 ? "#54331e" : "#8a5c38";
+    c.beginPath();
+    c.ellipse(rnd()*512, rnd()*512, 8+rnd()*42, 5+rnd()*22, rnd()*3, 0, Math.PI*2);
+    c.fill();
+  }
+  c.globalAlpha = 0.5; c.lineWidth = 1;
+  for (let i=0;i<220;i++){
+    c.strokeStyle = rnd() > 0.5 ? "#4a2d18" : "#99683f";
+    const x = rnd()*512, y = rnd()*512;
+    c.beginPath(); c.moveTo(x,y);
+    c.lineTo(x+(rnd()*18-9), y+(rnd()*18-9)); c.stroke();
+  }
+  /* worn patch */
+  const g = c.createRadialGradient(345,300,10, 345,300,120);
+  g.addColorStop(0,"rgba(214,178,132,0.35)"); g.addColorStop(1,"rgba(214,178,132,0)");
+  c.globalAlpha = 1; c.fillStyle = g; c.fillRect(200,150,300,300);
+  /* stitched edge: dashed circle that lands on the pad top */
+  c.beginPath(); c.arc(256,256,196,0,Math.PI*2);
+  c.strokeStyle = "#e8d9b0"; c.globalAlpha = 0.95; c.lineWidth = 5;
+  c.setLineDash([13,9]); c.stroke(); c.setLineDash([]);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return tex;
+}
+function blobShadowTexture(){
+  const cv = document.createElement("canvas"); cv.width = cv.height = 256;
+  const c = cv.getContext("2d");
+  const g = c.createRadialGradient(128,128,8, 128,128,126);
+  g.addColorStop(0,"rgba(43,34,22,0.42)");
+  g.addColorStop(0.6,"rgba(43,34,22,0.18)");
+  g.addColorStop(1,"rgba(43,34,22,0)");
+  c.fillStyle = g; c.fillRect(0,0,256,256);
+  return new THREE.CanvasTexture(cv);
+}
+const canvas = document.getElementById("gl");
+const wrap = document.getElementById("stagewrap");
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:"high-performance"});
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe9e1cf);
+scene.fog = new THREE.Fog(0xe9e1cf, 4.5, 10);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+pmrem.dispose();
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 50);
+camera.position.set(0.59, 0.88, 0.75);
+
+const hemi = new THREE.HemisphereLight(0xfff6e6, 0x8a7a63, 0.75);
+scene.add(hemi);
+const key = new THREE.DirectionalLight(0xffffff, 2.4);
+key.position.set(1.8, 3.2, 1.4);
+key.castShadow = true;
+key.shadow.mapSize.set(1024,1024);
+key.shadow.camera.left = -1.1; key.shadow.camera.right = 1.1;
+key.shadow.camera.top = 1.4; key.shadow.camera.bottom = -0.4;
+key.shadow.camera.near = 0.5; key.shadow.camera.far = 8;
+key.shadow.bias = -0.0004;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xdfe8ff, 0.55);
+fill.position.set(-2.2, 1.2, -1.6);
+scene.add(fill);
+
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(7, 48),
+  new THREE.MeshStandardMaterial({color:0xe0d6bf, roughness:1, metalness:0})
+);
+floor.rotation.x = -Math.PI/2;
+floor.receiveShadow = true;
+scene.add(floor);
+const blob = new THREE.Mesh(
+  new THREE.PlaneGeometry(2,2),
+  new THREE.MeshBasicMaterial({map:blobShadowTexture(), transparent:true, depthWrite:false})
+);
+blob.rotation.x = -Math.PI/2; blob.position.y = 0.002;
+scene.add(blob);
+
+const stool = new THREE.Group();
+scene.add(stool);
+
+const texCache = {};
+function getWoodTex(keyName, vertical){
+  const id = keyName + (vertical ? ":v" : ":h");
+  if (!texCache[id]) texCache[id] = woodTexture(keyName, vertical);
+  return texCache[id];
+}
+let leatherTex = null;
+const STEEL = {
+  black: new THREE.MeshStandardMaterial({color:0x2a2a2c, metalness:0.65, roughness:0.48, envMapIntensity:0.9}),
+  raw:   new THREE.MeshStandardMaterial({color:0xb9bcbe, metalness:0.95, roughness:0.27, envMapIntensity:1.15})
+};
+function legMaterial(finish){
+  if (finish === "oak"){
+    return new THREE.MeshStandardMaterial({map:getWoodTex("oak", true), roughness:0.55, metalness:0, envMapIntensity:0.35});
+  }
+  return STEEL[finish];
+}
+function seatMaterial(timber){
+  /* LatheGeometry has no material groups, so the seat takes ONE material */
+  return new THREE.MeshStandardMaterial({map:getWoodTex(timber,false), roughness:0.58, metalness:0, envMapIntensity:0.4});
+}
+function mesh(geo, mat, x,y,z, cast, recv){
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x,y,z);
+  m.castShadow = cast !== false;
+  m.receiveShadow = !!recv;
+  return m;
+}
+function tubeBetween(a, b, rTop, rBottom, mat, seg){
+  const dir = new THREE.Vector3().subVectors(b,a);
+  const len = dir.length();
+  const geo = new THREE.CylinderGeometry(rTop, rBottom, len, seg || 20);
+  const m = new THREE.Mesh(geo, mat);
+  m.position.copy(a).addScaledVector(dir, 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.clone().normalize());
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+let prevMaxDim = 0;
+function clearGroup(g){
+  while (g.children.length){
+    const ch = g.children.pop();
+    ch.traverse(function(o){
+      if (o.geometry) o.geometry.dispose();
+    });
+    g.remove(ch);
+  }
+}
+function buildStool(s){
+  clearGroup(stool);
+  const R = s.diameterCm / 200;              /* seat radius, m */
+  const seatTopY = s.heightCm / 100;
+  const seatT = s.diameterCm >= 40 ? 0.040 : 0.036;
+  const seatCY = seatTopY - seatT/2;
+  const seatMat = seatMaterial(s.timber);
+  const frameMat = legMaterial(s.finish);
+
+  /* seat: lathe profile with softened edge */
+  const prof = [
+    [0.00, -seatT/2],[0.60*R, -seatT/2],[0.88*R, -seatT/2],
+    [0.975*R, -seatT/2 + 0.005],[R, -0.004],[R, 0.004],
+    [0.975*R, seatT/2 - 0.005],[0.88*R, seatT/2],[0.60*R, seatT/2],[0.00, seatT/2]
+  ].map(function(p){ return new THREE.Vector2(p[0], p[1]); });
+  const seatGeo = new THREE.LatheGeometry(prof, 72);
+  /* planar UVs so the grain runs across the top; slight rim wobble by angle */
+  {
+    const pos = seatGeo.attributes.position, uv = seatGeo.attributes.uv;
+    for (let i=0;i<pos.count;i++){
+      let x = pos.getX(i), z = pos.getZ(i);
+      const rad = Math.hypot(x,z);
+      if (rad > 0.001){
+        const th = Math.atan2(z,x);
+        const f = 1 + 0.004*Math.cos(3*th) + 0.002*Math.sin(2*th) + 0.001*Math.cos(5*th);
+        x *= f; z *= f;
+        pos.setX(i,x); pos.setZ(i,z);
+      }
+      uv.setXY(i, x/(2*R)+0.5, z/(2*R)+0.5);
+    }
+    seatGeo.computeVertexNormals();
+  }
+  const seat = mesh(seatGeo, seatMat, 0, seatCY, 0, true, true);
+  stool.add(seat);
+
+  /* underside plate */
+  const plateH = s.finish === "oak" ? 0.030 : 0.016;
+  const plate = mesh(
+    new THREE.CylinderGeometry(R*0.58, R*0.58, plateH, s.finish === "oak" ? 8 : 36),
+    frameMat, 0, seatCY - seatT/2 - plateH/2 + 0.002, 0, true, false);
+  stool.add(plate);
+
+  const footY = s.glides ? 0.007 : 0.0015;
+  const angles = [Math.PI/2, Math.PI/2 + 2.094 + 0.05, Math.PI/2 + 4.188 - 0.021];
+  const footScale = [1.0, 1.035, 0.99];
+  const tops = [], feet = [];
+  const isOakLegs = s.finish === "oak";
+  for (let i=0;i<3;i++){
+    const a = angles[i];
+    const topP = new THREE.Vector3(Math.cos(a)*R*0.60, seatCY - seatT/2 - plateH + 0.006, Math.sin(a)*R*0.60);
+    const footP = new THREE.Vector3(Math.cos(a)*R*1.02*footScale[i], footY, Math.sin(a)*R*1.02*footScale[i]);
+    tops.push(topP); feet.push(footP);
+    const leg = isOakLegs
+      ? tubeBetween(topP, footP, 0.019, 0.0135, frameMat, 18)
+      : tubeBetween(topP, footP, 0.0135, 0.0135, frameMat, 20);
+    stool.add(leg);
+    if (!isOakLegs){
+      /* weld bead at the top joint; the front one is a bit larger */
+      const big = i === 0;
+      const p = topP.clone().lerp(footP, big ? 0.055 : 0.04);
+      const weld = mesh(
+        new THREE.TorusGeometry(0.0135*(big?1.18:1.05), big?0.0042:0.0028, 10, 24),
+        frameMat, p.x, p.y, p.z, true, false);
+      const dir = footP.clone().sub(topP).normalize();
+      weld.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), dir);
+      weld.scale.set(1, 1.16, 0.85);
+      stool.add(weld);
+    }
+    if (s.glides){
+      const g = mesh(new THREE.CylinderGeometry(0.0195, 0.021, 0.007, 20),
+        new THREE.MeshStandardMaterial({color:0x37312b, roughness:1, metalness:0}),
+        footP.x, 0.0035, footP.z, true, true);
+      stool.add(g);
+    }
+  }
+
+  if (s.ring){
+    const y = seatTopY * 0.34;
+    const pts = tops.map(function(t,i){
+      const tF = (t.y - y) / Math.max(0.0001, (t.y - feet[i].y));
+      return t.clone().lerp(feet[i], Math.min(1, Math.max(0, tF)));
+    });
+    const cen = new THREE.Vector3();
+    pts.forEach(function(p){ cen.add(p); }); cen.multiplyScalar(1/3);
+    let rSum = 0;
+    pts.forEach(function(p){ rSum += Math.hypot(p.x-cen.x, p.z-cen.z); });
+    const ringR = rSum/3;
+    const tube = isOakLegs ? 0.0105 : 0.0085;
+    const ring = mesh(new THREE.TorusGeometry(ringR, tube, 12, 72), frameMat, cen.x, y, cen.z, true, false);
+    ring.rotation.x = Math.PI/2;
+    stool.add(ring);
+  }
+
+  if (s.pad){
+    if (!leatherTex) leatherTex = leatherTexture();
+    const padTop = new THREE.MeshStandardMaterial({map:leatherTex, roughness:0.82, metalness:0, envMapIntensity:0.25});
+    const padSide = new THREE.MeshStandardMaterial({color:0x5d3a24, roughness:0.9, metalness:0});
+    const pad = mesh(new THREE.CylinderGeometry(R*0.86, R*0.88, 0.014, 64),
+      [padSide, padTop, padSide], 0.004, seatTopY + 0.007, -0.003, true, true);
+    pad.rotation.y = 0.7;
+    stool.add(pad);
+  }
+
+  blob.scale.setScalar(R*3.6);
+  blob.position.set(0.02, 0.002, 0.01);
+
+  /* keep the whole stool in frame when it grows */
+  const maxDim = Math.max(seatTopY, s.diameterCm/100);
+  controls.target.set(0, seatTopY*0.48, 0);
+  if (maxDim > prevMaxDim && camera.aspect){
+    const fit = maxDim * 2.2 / Math.min(1, camera.aspect);
+    const off = camera.position.clone().sub(controls.target);
+    if (off.length() < fit*0.92){
+      off.setLength(Math.max(fit, controls.minDistance));
+      camera.position.copy(controls.target).add(off);
+    }
+  }
+  prevMaxDim = maxDim;
+}
+const controls = new OrbitControls(camera, canvas);
+controls.enablePan = false;
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.rotateSpeed = 0.85;
+controls.zoomSpeed = 0.9;
+controls.minDistance = 0.55;
+controls.maxDistance = 3.4;
+controls.minPolarAngle = 0.22;
+controls.maxPolarAngle = 1.48;
+controls.autoRotate = true;
+controls.autoRotateSpeed = -1.0;
+controls.target.set(0, 0.22, 0);
+
+let interacted = false;
+function stopAuto(){
+  if (interacted) return;
+  interacted = true;
+  controls.autoRotate = false;
+}
+controls.addEventListener("start", stopAuto);
+canvas.addEventListener("pointerdown", stopAuto, {capture:true});
+canvas.addEventListener("wheel", stopAuto, {capture:true, passive:true});
+
+/* pixel-ratio cap by width, then fps steps down if sustained fps is low */
+function widthCap(){
+  return wrap.clientWidth <= 480 ? 1.75 : 2.0;
+}
+let perfRatio = Math.min(window.devicePixelRatio || 1, widthCap());
+renderer.setPixelRatio(perfRatio);
+const RATIO_STEPS = [1.75, 1.5, 1.25, 1.0];
+let perfLevel = 0, perfFps = 0, frameCount = 0, perfStart = performance.now(), bootAt = perfStart;
+window.__stoolPerf = {fps:0, pixelRatio:perfRatio, level:0};
+function perfTick(now){
+  frameCount++;
+  const elapsed = now - perfStart;
+  if (elapsed >= 1000){
+    perfFps = Math.round(frameCount * 1000 / elapsed);
+    window.__stoolPerf.fps = perfFps;
+    window.__stoolPerf.pixelRatio = perfRatio;
+    window.__stoolPerf.level = perfLevel;
+    if (now - bootAt > 2500 && perfFps < 45 && perfLevel < 3){
+      perfLevel++;
+      const target = RATIO_STEPS[perfLevel];
+      if (target < perfRatio){
+        perfRatio = Math.max(1, target);
+        renderer.setPixelRatio(perfRatio);
+        onResize();
+      }
+      if (perfLevel >= 2){
+        key.castShadow = false; /* degradation: drop shadow detail, blob shadow remains */
+      }
+      window.__stoolPerf.level = perfLevel;
+      window.__stoolPerf.pixelRatio = perfRatio;
+    }
+    frameCount = 0; perfStart = now;
+  }
+}
+
+function onResize(){
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  if (!w || !h) return;
+  const cap = Math.min(window.devicePixelRatio || 1, widthCap());
+  if (perfLevel === 0 && perfRatio > cap){ perfRatio = cap; renderer.setPixelRatio(cap); }
+  renderer.setSize(w, h, false);
+  camera.aspect = w/h;
+  camera.updateProjectionMatrix();
+}
+if (window.ResizeObserver) new ResizeObserver(onResize).observe(wrap);
+window.addEventListener("resize", onResize);
+window.addEventListener("orientationchange", function(){ setTimeout(onResize, 60); });
+onResize();
+
+let rafStarted = false;
+function loop(now){
+  requestAnimationFrame(loop);
+  if (document.hidden) return; /* render paused while tab is hidden */
+  controls.update();
+  window.__stoolCameraDistance = controls.getDistance();
+  renderer.render(scene, camera);
+  if (!window.__stool3dReady){
+    window.__stool3dReady = true;
+    document.body.dataset.ready = "1";
+    document.getElementById("glfail").hidden = true;
+  }
+  perfTick(now || performance.now());
+}
+
+window.__stoolChangedCallbacks.push(function(s){
+  buildStool(Object.assign({}, s));
+});
+buildStool(Object.assign({}, window.__stoolState));
+if (!rafStarted){ rafStarted = true; requestAnimationFrame(loop); }
+</script>
+</body>
+</html>
